@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quinteto histórico de Euroliga</title>
+<meta name="claude:search" content="Juego de baloncesto con dos ruletas, una de temporada y otra de equipo, para formar un quinteto con jugadores reales de la Euroliga desde 2000-01. En cada tirada ves la plantilla de ese año con puntos, rebotes, asistencias y valoración, fichas a uno y al final se simulan 32 partidos de liga regular, unos playoffs al mejor de 5 y la Final Four. Estilo pabellón nocturno con pista de parqué, parecido a un draft o fantasy de baloncesto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17110d;--panel:#231a14;--deep:#1b140f;--line:#3a2c22;--ink:#f6ede4;--mute:#c4b2a2;--wood:#d9955a;--orange:#ff6a13;--team:#1f6fd1;--ok:#35c47a;--bad:#ff4d4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Oswald,Impact,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:24px;margin-bottom:10px}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+header{background:radial-gradient(ellipse at 50% -40%,#5a3a22 0%,var(--bg) 70%);border-bottom:1px solid var(--line)}
+header .in,main,footer .in{max-width:1240px;margin:0 auto}
+header p{color:var(--mute);margin:8px 0 0;max-width:66ch}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border-radius:16px;padding:16px;border:1px solid var(--line)}
+section{display:flex;flex-direction:column;gap:20px}
+svg{display:block;width:100%;height:auto}
+.wheels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wheel{text-align:center}
+.wheel h3{font-size:18px;font-weight:500;color:var(--mute);margin-bottom:6px}
+.wheel .res{font:700 22px Oswald,sans-serif;margin-top:6px;min-height:30px}
+.rot{transform-box:view-box;transform-origin:150px 150px;transition:transform 3s cubic-bezier(.17,.67,.2,1)}
+.spinrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px}
+.round{color:var(--mute);font-size:15px;width:100%;text-align:center}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#2e231b;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:#3a2c22}
+button:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+button.main{background:var(--orange);border-color:var(--orange);color:#1b0d03;font-size:17px;padding:0 26px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font:500 14px Oswald,sans-serif;color:var(--mute);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td.n b{display:block;font-weight:600}
+td.n span{color:var(--mute);font-size:13px}
+td.v{font:700 18px Oswald,sans-serif;color:var(--orange)}
+td button{min-height:38px;padding:0 12px}
+tr.gone td{opacity:.45}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+.msg{min-height:24px;color:var(--orange);font-weight:600;margin:0 0 8px}
+.empty{color:var(--mute);text-align:center;padding:24px 8px}
+.slot:focus{outline:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat{background:var(--deep);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font:700 26px/1 Oswald,sans-serif}
+.stat span{color:var(--mute);font-size:13px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.season .rec{font:700 clamp(44px,8vw,72px)/1 Oswald,sans-serif;margin:4px 0}
+.season .rec.perfect{color:var(--orange)}
+.games{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:12px 0}
+.g{aspect-ratio:1;border-radius:6px;background:var(--deep);display:grid;place-items:center;font:700 14px Oswald,sans-serif;color:#1b0d03}
+.g.w{background:var(--ok)}.g.l{background:var(--bad);color:#fff}
+.phase{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.phase h3{font-size:18px;font-weight:500;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.phase h3 span{color:var(--mute);font:400 14px Inter,sans-serif}
+.games.po{grid-template-columns:repeat(5,minmax(0,1fr))}
+.games.f4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.games.po .g,.games.f4 .g{aspect-ratio:auto;min-height:48px;font-size:15px}
+.phase.off{opacity:.45}
+.cut{max-width:1240px;margin:0 auto}
+.cut .lead{color:var(--mute);max-width:70ch;margin:6px 0 18px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 150px;gap:12px;align-items:center;font-size:15px}
+.bar .tr{position:relative;height:26px;background:var(--panel);border-radius:6px}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--wood);border-radius:6px}
+.bar .tr b{position:absolute;right:8px;top:2px;font:700 15px Oswald,sans-serif}
+.bar .tr em{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--orange)}
+.bar small{color:var(--mute)}
+.bar.x .tr i{background:#5a3a22}
+@media(max-width:600px){.bar{grid-template-columns:60px minmax(0,1fr)}.bar small{grid-column:2}}
+.big{font:700 clamp(40px,6vw,56px)/1 Oswald,sans-serif;color:var(--orange)}
+.log{max-height:220px;overflow-y:auto;font-size:14px;color:var(--mute);margin:0;padding:0;list-style:none}
+.log li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
+.log b{color:var(--ink)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.rot{transition:none}}
+@media(max-width:600px){.rost tr{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;border-bottom:1px solid var(--line)}.rost td{padding:0!important;text-align:center}.rost td::before{float:none!important;display:block;width:auto!important;margin:0!important;font-size:12px}.rost td.n,.rost td:last-child{grid-column:1/-1;text-align:left}.rost td.n::before,.rost td:last-child::before{display:none}.rost td:last-child{padding-top:6px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="in">
+<h1>Quinteto histórico de Euroliga</h1>
+<p>Gira las ruletas de temporada y equipo, ficha a un jugador de esa plantilla real y repite hasta tener cinco. Juega 32 partidos de liga regular. Con 18 victorias entras en playoffs al mejor de 5, y si los ganas, a la Final Four.</p>
+</div></header>
+
+<main class="band">
+<section>
+<div class="box">
+<div class="wheels">
+<div class="wheel"><h3>Temporada</h3><svg id="wYear" viewBox="0 0 300 312" aria-hidden="true"></svg><div class="res" id="rYear">–</div></div>
+<div class="wheel"><h3>Equipo</h3><svg id="wTeam" viewBox="0 0 300 312" aria-hidden="true"></svg><div class="res" id="rTeam">–</div></div>
+</div>
+<div class="spinrow">
+<div class="round" id="round"></div>
+<button class="main" id="bSpin">Girar ruletas</button>
+<button id="bRe">Volver a girar (2)</button>
+</div>
+</div>
+
+<div class="box">
+<h2 id="rosterTitle">Plantilla</h2>
+<p class="msg" id="msg" role="status"></p>
+<div id="roster"><p class="empty" id="loading">Cargando plantillas…</p></div>
+<p class="note">Promedios por partido en Euroliga. PJ: partidos jugados. VAL: puntos + rebotes + asistencias + robos + tapones − tiros fallados − pérdidas. La posición se calcula a partir de las estadísticas del jugador y es aproximada.</p>
+</div>
+</section>
+
+<section>
+<div class="box">
+<h2>Tu quinteto</h2>
+<svg id="court" viewBox="0 0 600 520" role="group" aria-label="Pista con las cinco posiciones">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0a066"/><stop offset="1" stop-color="#c47f44"/></linearGradient>
+<pattern id="planks" width="40" height="520" patternUnits="userSpaceOnUse"><rect width="40" height="520" fill="url(#wood)"/><line x1="40" y1="0" x2="40" y2="520" stroke="#b5733c" stroke-width="1.5" opacity=".5"/></pattern>
+</defs>
+<rect width="600" height="520" rx="12" fill="url(#planks)"/>
+<g fill="none" stroke="#fff8ee" stroke-width="4">
+<rect x="20" y="20" width="560" height="480"/>
+<rect x="220" y="20" width="160" height="190" fill="#8a3d14" fill-opacity=".85"/>
+<path d="M220 210 a80 80 0 0 0 160 0"/>
+<path d="M50 20 v100 a250 250 0 0 0 500 0 v-100"/>
+<path d="M220 500 a80 80 0 0 1 160 0"/>
+</g>
+<line x1="270" y1="44" x2="330" y2="44" stroke="#fff8ee" stroke-width="5"/>
+<circle cx="300" cy="58" r="12" fill="none" stroke="var(--orange)" stroke-width="4"/>
+<g id="slots"></g>
+</svg>
+<div class="stats">
+<div class="stat"><b id="sPts">0</b><span>Puntos</span></div>
+<div class="stat"><b id="sReb">0</b><span>Rebotes</span></div>
+<div class="stat"><b id="sAst">0</b><span>Asistencias</span></div>
+<div class="stat"><b id="sVal">0</b><span>Valoración</span></div>
+</div>
+</div>
+
+<div class="box season">
+<h2>Tu temporada</h2>
+<div class="rec" id="rec">0-0</div>
+<p id="verdict" style="margin:0">Completa tu quinteto para jugar los 32 partidos.</p>
+<div class="phase" id="phRs"><h3>Temporada regular <span id="rsInfo">Necesitas 18 victorias para entrar en playoffs</span></h3><div class="games" id="games"></div></div>
+<div class="phase off" id="phPo"><h3>Playoffs <span id="poInfo">Al mejor de 5: gana 3 partidos</span></h3><div class="games po" id="gPo"></div></div>
+<div class="phase off" id="phF4"><h3>Final Four <span id="f4Info">Semifinal y final a partido único</span></h3><div class="games f4" id="gF4"></div></div>
+<div class="spinrow" style="justify-content:flex-start">
+<button class="main" id="bPlay" disabled>Jugar temporada</button>
+<button id="bNew">Nueva partida</button>
+</div>
+<p class="note" id="best"></p>
+<ul class="log" id="log"></ul>
+</div>
+</section>
+</main>
+
+<div class="band" style="border-top:1px solid var(--line)"><div class="cut">
+<h2>Con 18 victorias de 32 entras en playoffs</h2>
+<p class="lead">Es la media de victorias del 8º clasificado de las temporadas recientes, pasada a 32 partidos. Solo cuentan las temporadas de liga única con fase regular completa. Desde 2022-23, del 7º al 10º juegan un play-in previo. Antes de 2016-17 la competición se jugaba por grupos y Top 16, así que no se puede comparar.</p>
+<div class="bars" id="cutBars"></div>
+<p class="note">Fuente: clasificaciones de Basketball Reference. Las temporadas en gris no entran en la media.</p>
+</div></div>
+
+<footer class="band"><div class="in">
+Juego de aficionados, no oficial y sin relación con la competición. Datos de Euroliga desde 2000-01 hasta 2025-26 obtenidos de <a href="https://www.basketball-reference.com/international/euroleague/" style="color:inherit">Basketball Reference</a>.
+</div></footer>
+
+<script>
+{
+/* Datos: data.json, una entrada por equipo y temporada:
+   {y:"2023-24", s:"slug", t:"Nombre", p:[[nombre, posiciones, PJ, MIN, PTS, REB, AST, VAL], ...]}
+   Posiciones: B base, E escolta, A alero, AP ala-pívot, P pívot */
+const GAMES=32, RESPINS=2, OPP_MIN=45, OPP_MAX=78, K=3.5;
+const COLORS={'barcelona':'#a3183a','real-madrid':'#f5f1e6','cska-moscow':'#c8202f','maccabi-tel-aviv':'#f2c230','olympiakos':'#d23a2e','panathinaikos':'#1f8a4c','ulker-fenerbahce':'#f4d01b','anadolu-efes':'#1e4fa0','vitoria':'#2b4ea2','milano':'#e8e8e8','virtus-bologna':'#111111','red-star':'#d9262e','unicaja-malaga':'#3f9b3a','valencia':'#ef7d00','zalgiris':'#1d7a3a','bayern-muenchen':'#c4122f','alba-berlin':'#f6d200','partizan':'#222222','monaco':'#d6213a','villeurbanne':'#2b2b2b','siena':'#a50d2c','treviso':'#3ca33a','paris-basket':'#141414','khimki':'#1d4e9e','unics-kazan':'#2f6fb5','brose-baskets':'#e30613','prokom':'#f2c200'};
+const PAL=['#ff6a13','#2f6fb5','#1f8a4c','#c8202f','#f2c230','#7a4bc2','#d9955a','#3aa7a3','#e05a8a','#6b8e23','#8a3d14','#4a6fa5'];
+const SLOTS=[{k:'B',label:'Base',x:300,y:385},{k:'E',label:'Escolta',x:110,y:300},{k:'A',label:'Alero',x:490,y:300},{k:'AP',label:'Ala-pívot',x:440,y:130},{k:'P',label:'Pívot',x:160,y:130}];
+const POS={B:'Base',E:'Escolta',A:'Alero',AP:'Ala-pívot',P:'Pívot'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const last=n=>{const w=n.split(' ');return w.length>2&&/^(de|da|van|von)$/i.test(w[w.length-2])?w.slice(-2).join(' '):w[w.length-1]};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
+const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const colorOf=s=>COLORS[s]||PAL[hash(s)%PAL.length];
+const short=y=>y.slice(2);
+const adj=p=>p.val*Math.min(1,p.g/10);
+
+let DATA=[], YEARS=[], RIVALS=[];
+let S={team:{},roll:null,respins:RESPINS,season:null,po:null,f4:null,rotT:0,rotY:0};
+let spinning=false;
+
+function save(){try{localStorage.setItem('qhe-game2',JSON.stringify(S))}catch(e){}}
+function best(){try{return JSON.parse(localStorage.getItem('qhe-best3')||'null')}catch(e){return null}}
+
+/* ---------- Ruletas ---------- */
+function wheelSVG(labels,colors,rot){
+  const n=labels.length, r=140, cx=150, cy=156;
+  const fs=n>20?11:n>12?12:n>6?14:17;
+  const segs=labels.map((l,i)=>{
+    const a0=(i/n)*2*Math.PI-Math.PI/2, a1=((i+1)/n)*2*Math.PI-Math.PI/2, am=(a0+a1)/2;
+    const path=n===1?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${colors[i]}"/>`:
+      `<path d="M${cx} ${cy} L${cx+r*Math.cos(a0)} ${cy+r*Math.sin(a0)} A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${cx+r*Math.cos(a1)} ${cy+r*Math.sin(a1)} Z" fill="${colors[i]}" stroke="#17110d" stroke-width="1.5"/>`;
+    const tx=cx+r*.62*Math.cos(am), ty=cy+r*.62*Math.sin(am), deg=n===1?0:am*180/Math.PI;
+    const txt=l.length>14?l.slice(0,13)+'…':l;
+    return path+`<text x="${tx}" y="${ty}" transform="rotate(${deg} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" font-family="Oswald,sans-serif" font-size="${fs}" fill="${lum(colors[i])>150?'#1b0d03':'#fff'}">${esc(txt)}</text>`;
+  }).join('');
+  return `<g class="rot" style="transform:rotate(${rot}deg);transform-origin:150px 156px">${segs}<circle cx="150" cy="156" r="22" fill="#17110d" stroke="#ff6a13" stroke-width="4"/></g>
+<circle cx="150" cy="156" r="${r+4}" fill="none" stroke="#3a2c22" stroke-width="6"/>
+<path d="M136 2 L164 2 L150 28 Z" fill="#ff6a13" stroke="#17110d" stroke-width="2"/>`;
+}
+const teamsOf=y=>DATA.filter(d=>d.y===y);
+function drawWheels(){
+  $('wYear').innerHTML=wheelSVG(YEARS.map(short),YEARS.map((_,i)=>['#d9955a','#8a3d14','#c47f44','#5a3a22'][i%4]),S.rotY);
+  const ts=S.roll?teamsOf(S.roll.y):[];
+  $('wTeam').innerHTML=ts.length?wheelSVG(ts.map(d=>d.t),ts.map(d=>colorOf(d.s)),S.rotT):wheelSVG(['?'],['#3a2c22'],0);
+}
+function target(cur,i,n){const c=(i+.5)*360/n;return cur-(((cur%360)+360)%360)+360*5+(360-c)}
+function animate(svgId,deg){
+  return new Promise(res=>{
+    const g=$(svgId).querySelector('.rot');
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{g.style.transform=`rotate(${deg}deg)`;setTimeout(res,reduce?0:3100)}));
+  });
+}
+async function spin(isRe){
+  if(spinning||filled()===5||!DATA.length)return;
+  if(isRe){if(S.respins<=0)return;S.respins--}
+  spinning=true;msg('');S.roll=null;updateButtons();renderRoster();
+  $('rYear').textContent='…';$('rTeam').textContent='…';
+  const yi=Math.floor(Math.random()*YEARS.length), y=YEARS[yi];
+  S.rotY=target(S.rotY,yi,YEARS.length);
+  await animate('wYear',S.rotY);
+  $('rYear').textContent=y;
+  const ts=teamsOf(y), ti=Math.floor(Math.random()*ts.length);
+  S.roll={y,s:null};S.rotT=0;drawWheels();
+  S.rotT=target(0,ti,ts.length);
+  await animate('wTeam',S.rotT);
+  S.roll={y,s:ts[ti].s};
+  $('rTeam').textContent=ts[ti].t;
+  spinning=false;
+  renderRoster();updateButtons();save();
+}
+
+/* ---------- Plantilla ---------- */
+const filled=()=>Object.keys(S.team).length;
+const freeSlots=p=>p.pos.filter(k=>!S.team[k]);
+const taken=n=>Object.values(S.team).some(x=>x.n===n);
+function currentSeason(){
+  if(!S.roll||!S.roll.s)return null;
+  const d=DATA.find(d=>d.y===S.roll.y&&d.s===S.roll.s);
+  return d&&{...d,players:d.p.map(([n,pos,g,min,pts,reb,ast,val])=>({n,pos:pos.split(' '),g,min,pts,reb,ast,val}))};
+}
+function renderRoster(){
+  const s=currentSeason();
+  if(!s){$('rosterTitle').textContent='Plantilla';$('roster').innerHTML=`<p class="empty">${spinning?'Girando…':filled()===5?'Quinteto completo. ¡A jugar la temporada!':'Gira las ruletas para ver la plantilla de un equipo en una temporada.'}</p>`;return}
+  $('rosterTitle').textContent=`${s.t} ${s.y}`;
+  const rows=s.players.map((p,i)=>({...p,i})).sort((a,b)=>b.val-a.val);
+  const any=rows.some(p=>freeSlots(p).length&&!taken(p.n));
+  $('roster').innerHTML=`<div class="scroll"><table class="stack rost"><thead><tr><th>Jugador</th><th>PJ</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>VAL</th><th>Fichar</th></tr></thead><tbody>${
+    rows.map(p=>{const fs=freeSlots(p), ok=fs.length&&!taken(p.n);
+      return `<tr class="${ok?'':'gone'}"><td class="n"><b>${esc(p.n)}</b><span>${p.pos.map(k=>POS[k]).join(' / ')}</span></td><td>${p.g}</td><td>${p.min.toFixed(1)}</td><td>${p.pts.toFixed(1)}</td><td>${p.reb.toFixed(1)}</td><td>${p.ast.toFixed(1)}</td><td class="v">${p.val.toFixed(1)}</td><td>${
+        ok?fs.map(k=>`<button data-i="${p.i}" data-k="${k}">${POS[k]}</button>`).join(' '):taken(p.n)?'Ya fichado':'Posición ocupada'}</td></tr>`}).join('')
+  }</tbody></table></div>`;
+  if(!any)msg('Nadie de esta plantilla encaja en tus posiciones libres. Tienes una tirada gratis.');
+}
+function pick(i,k){
+  const s=currentSeason(); if(!s)return;
+  const p=s.players[i]; if(!p||S.team[k]||taken(p.n))return;
+  S.team[k]={...p,t:s.t,y:s.y};
+  S.roll=null;
+  msg(`${p.n} (${s.t} ${s.y}) ficha como ${POS[k].toLowerCase()}.`);
+  render();
+}
+
+/* ---------- Pista ---------- */
+function jersey(s){
+  const p=S.team[s.k];
+  return `<g class="slot" transform="translate(${s.x} ${s.y})" aria-label="${s.label}${p?': '+esc(p.n):', vacío'}">
+<ellipse cx="0" cy="44" rx="40" ry="9" fill="#000" opacity=".25"/>
+<path d="M-22 -36 L-8 -42 Q0 -34 8 -42 L22 -36 L40 -22 L30 -6 L22 -12 L22 38 L-22 38 L-22 -12 L-30 -6 L-40 -22 Z" fill="${p?'var(--team)':'#2a1f18'}" stroke="#fff8ee" stroke-width="2.5" stroke-dasharray="${p?'0':'6 4'}"/>
+${p?'<path d="M-22 -36 L-8 -42 Q0 -34 8 -42 L22 -36 L22 38 L4 38 L4 -30 Q0 -28 -4 -30 L-4 38 L-22 38 Z" fill="#fff" opacity=".08"/>':''}
+<text y="12" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="${p?24:34}" fill="#fff">${p?p.val.toFixed(1):'+'}</text>
+<rect x="-74" y="52" width="148" height="${p?60:26}" rx="8" fill="#17110d" opacity=".88"/>
+<text y="70" text-anchor="middle" font-family="Oswald,sans-serif" font-size="16" fill="#ffb27f">${s.label}</text>
+${p?`<text y="89" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" font-size="14" fill="#fff">${esc(last(p.n))}</text><text y="105" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" fill="#c4b2a2">${esc(p.t.length>16?p.t.slice(0,15)+'…':p.t)} ${esc(short(p.y))}</text>`:''}
+</g>`;
+}
+function totals(){const ps=Object.values(S.team);const sum=f=>ps.reduce((a,p)=>a+p[f],0);return{pts:sum('pts'),reb:sum('reb'),ast:sum('ast'),val:sum('val')}}
+function renderCourt(){
+  $('slots').innerHTML=SLOTS.map(jersey).join('');
+  const t=totals();
+  $('sPts').textContent=t.pts.toFixed(1);$('sReb').textContent=t.reb.toFixed(1);$('sAst').textContent=t.ast.toFixed(1);$('sVal').textContent=t.val.toFixed(1);
+}
+
+/* ---------- Temporada ----------
+   Fuerza = suma de valoraciones (con menos de 10 partidos cuentan en proporción)
+   + bonus de equilibrio en rebotes y asistencias. Rivales entre OPP_MIN y OPP_MAX. */
+function strength(){
+  const ps=Object.values(S.team), t=totals();
+  return ps.reduce((a,p)=>a+adj(p),0)+(t.reb>=22?3:t.reb<16?-4:0)+(t.ast>=14?3:t.ast<9?-4:0);
+}
+const PO_WINS=18;
+const CUT=[['2019-20',13,15,'Suspendida tras 28 jornadas',1],['2020-21',20,14,'',0],['2021-22',14,17,'Sin equipos rusos',1],['2022-23',19,15,'',0],['2023-24',18,16,'',0],['2024-25',19,15,'',0],['2025-26',22,16,'',0]];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const rival=()=>RIVALS[Math.floor(Math.random()*RIVALS.length)]||'Rival';
+const BIG=['Real Madrid','Barcelona','CSKA Moscú','Olympiacos','Panathinaikos','Fenerbahçe','Anadolu Efes','Maccabi Tel Aviv','Baskonia','Olimpia Milano','Žalgiris','Montepaschi Siena'];
+const bigRival=(not)=>{const o=BIG.filter(x=>!not.includes(x));return o[Math.floor(Math.random()*o.length)]};
+function game(R,opp,r){
+  const pw=1/(1+Math.exp(-(R-opp)/K)), win=Math.random()<pw;
+  const base=70+Math.round(Math.random()*16), m=1+Math.round(Math.random()*Math.min(25,Math.abs(R-opp)/2+6));
+  return {r,w:win,a:win?base+m:base,b:win?base:base+m};
+}
+function simulate(){const R=strength();return Array.from({length:GAMES},()=>game(R,rnd(OPP_MIN,OPP_MAX),rival()))}
+function simPo(){
+  const R=strength(), r=bigRival([]), opp=rnd(64,76), g=[];
+  while(g.filter(x=>x.w).length<3&&g.filter(x=>!x.w).length<3)g.push(game(R,opp,r));
+  return {r,games:g};
+}
+function simF4(){
+  const R=strength(), r1=bigRival([S.po.r]), semi=game(R,rnd(68,78),r1);
+  return semi.w?[semi,game(R,rnd(70,80),bigRival([S.po.r,r1]))]:[semi];
+}
+const rsW=()=>S.season?S.season.filter(g=>g.w).length:0;
+const poWon=()=>S.po&&S.po.games.filter(g=>g.w).length===3;
+function stage(){ // 0 fuera en liga, 1 fuera en playoffs, 2 semifinal, 3 subcampeón, 4 campeón
+  if(!S.season||rsW()<PO_WINS)return 0;
+  if(!S.po||!poWon())return 1;
+  if(!S.f4)return 1;
+  return S.f4.length===1?2:S.f4[1].w?4:3;
+}
+function allGames(){return [...(S.season||[]),...(S.po?S.po.games:[]),...(S.f4||[])]}
+function nextStep(){
+  if(!S.season)return 'rs';
+  if(rsW()>=PO_WINS&&!S.po)return 'po';
+  if(poWon()&&!S.f4)return 'f4';
+  return null;
+}
+let anim=null;
+function boxes(list,n,labels){return list.map((g,i)=>`<div class="g ${i<n?(g.w?'w':'l'):''}">${i<n?(labels?labels[i]+' ':'')+(g.w?'V':'D'):''}</div>`).join('')}
+function renderSeason(){
+  const rs=S.season, nRs=anim&&anim.k==='rs'?anim.n:rs?rs.length:0;
+  $('games').innerHTML=rs?boxes(rs,nRs):Array.from({length:GAMES},()=>'<div class="g"></div>').join('');
+  const w=rs?rs.slice(0,nRs).filter(g=>g.w).length:0;
+  $('rsInfo').textContent=rs?`${w}-${nRs-w} · necesitas ${PO_WINS} victorias`:`Necesitas ${PO_WINS} victorias para entrar en playoffs`;
+  const po=S.po, nPo=anim&&anim.k==='po'?anim.n:po?po.games.length:0;
+  $('phPo').classList.toggle('off',!po);
+  $('gPo').innerHTML=po?boxes(po.games,nPo)+'<div class="g"></div>'.repeat(5-po.games.length):'<div class="g"></div>'.repeat(5);
+  if(po){const pw=po.games.slice(0,nPo).filter(g=>g.w).length;$('poInfo').textContent=`vs ${po.r} · serie ${pw}-${nPo-pw}`}else $('poInfo').textContent='Al mejor de 5: gana 3 partidos';
+  const f4=S.f4, nF4=anim&&anim.k==='f4'?anim.n:f4?f4.length:0;
+  $('phF4').classList.toggle('off',!f4);
+  $('gF4').innerHTML=f4?boxes(f4,nF4,['Semi','Final'])+(f4.length===1?'<div class="g"></div>':''):'<div class="g">Semi</div><div class="g">Final</div>';
+  $('f4Info').textContent=f4?f4.slice(0,nF4).map((g,i)=>`${i?'Final':'Semi'} vs ${g.r} ${g.a}-${g.b}`).join(' · '):'Semifinal y final a partido único';
+  const all=allGames(), cut=all.length-((anim&&anim.k==='rs'?rs.length-nRs:0)+(anim&&anim.k==='po'?po.games.length-nPo:0)+(anim&&anim.k==='f4'?f4.length-nF4:0));
+  const shown=all.slice(0,cut), tw=shown.filter(g=>g.w).length;
+  $('rec').textContent=`${tw}-${shown.length-tw}`;
+  $('rec').className='rec'+(shown.length&&tw===shown.length&&stage()===4&&!anim?' perfect':'');
+  $('verdict').textContent=anim?'Jugando…':verdictOf();
+  $('log').innerHTML=shown.map((g,i)=>{const lab=i<GAMES?`J${i+1}`:i<GAMES+(po?po.games.length:0)?`Playoff ${i-GAMES+1}`:(i===all.length-1&&f4&&f4.length===2?'Final':'Semifinal');return `<li><span>${lab} vs ${esc(g.r)}</span><b>${g.w?'V':'D'} ${g.a}-${g.b}</b></li>`}).reverse().join('');
+}
+function verdictOf(){
+  if(filled()<5)return `Completa tu quinteto para jugar los ${GAMES} partidos (llevas ${filled()} de 5).`;
+  if(!S.season)return `Quinteto listo, con fuerza ${strength().toFixed(1)}. Pulsa «Jugar temporada».`;
+  const w=rsW(), all=allGames(), tw=all.filter(g=>g.w).length;
+  if(w<PO_WINS)return `${w} victorias: te quedas fuera de los playoffs. Necesitabas ${PO_WINS}.`;
+  if(!S.po)return w===GAMES?'¡32-0 en liga regular! Ahora, los playoffs.':`${w} victorias: ¡estás en playoffs! Pulsa «Jugar playoffs».`;
+  if(!poWon())return `Eliminado en playoffs contra ${S.po.r}.`;
+  if(!S.f4)return `¡Ganas la serie contra ${S.po.r} y te clasificas para la Final Four!`;
+  const st=stage();
+  if(st===2)return `Caes en la semifinal de la Final Four contra ${S.f4[0].r}.`;
+  if(st===3)return `Subcampeón: pierdes la final contra ${S.f4[1].r}.`;
+  return tw===all.length?`Campeón invicto: ${tw}-0. La temporada perfecta.`:`¡Campeón de Europa! Balance total ${tw}-${all.length-tw}.`;
+}
+function play(){
+  const k=nextStep(); if(filled()<5||!k||anim)return;
+  if(k==='rs')S.season=simulate(); else if(k==='po')S.po=simPo(); else S.f4=simF4();
+  const len=k==='rs'?S.season.length:k==='po'?S.po.games.length:S.f4.length;
+  save();
+  const fin=()=>{anim=null;saveBest();render()};
+  if(reduce){fin();return}
+  anim={k,n:0};updateButtons();renderSeason();
+  const tm=setInterval(()=>{anim.n++;renderSeason();if(anim.n>=len){clearInterval(tm);fin()}},k==='rs'?90:450);
+}
+function saveBest(){
+  if(nextStep())return;
+  const all=allGames(), w=all.filter(g=>g.w).length, st=stage(), b=best();
+  if(!b||b.st===undefined||st>b.st||(st===b.st&&w-(all.length-w)>b.w-b.l))try{localStorage.setItem('qhe-best3',JSON.stringify({st,w,l:all.length-w,team:SLOTS.map(s=>S.team[s.k].n)}))}catch(e){}
+}
+const STAGES=['fuera en liga regular','eliminado en playoffs','semifinalista de la Final Four','subcampeón','campeón'];
+function renderBest(){const b=best();$('best').textContent=b&&b.st!==undefined?`Tu mejor temporada: ${STAGES[b.st]}, ${b.w}-${b.l}, con ${b.team.map(last).join(', ')}.`:''}
+function renderCut(){
+  const sc=CUT.map(([y,w,l,n,x])=>({y,w,l,n,x,v:w/(w+l)*GAMES}));
+  $('cutBars').innerHTML=sc.map(c=>`<div class="bar${c.x?' x':''}"><span>${c.y}</span><div class="tr"><i style="width:${c.v/GAMES*100}%"></i><em style="left:${PO_WINS/GAMES*100}%"></em><b>${c.v.toFixed(1)}</b></div><small>8º: ${c.w}-${c.l}${c.n?' · '+c.n:''}</small></div>`).join('');
+}
+
+/* ---------- General ---------- */
+function msg(t){$('msg').textContent=t}
+function updateButtons(){
+  const done=filled()===5, s=currentSeason();
+  const stuck=s&&!s.players.some(p=>freeSlots(p).length&&!taken(p.n));
+  $('bSpin').disabled=!DATA.length||spinning||done||(!!s&&!stuck);
+  $('bRe').disabled=spinning||done||!s||stuck||S.respins<=0;
+  $('bRe').textContent=`Volver a girar (${S.respins})`;
+  const nx=nextStep();
+  $('bPlay').disabled=!done||!nx||!!anim;
+  $('bPlay').textContent=nx==='po'?'Jugar playoffs':nx==='f4'?'Jugar Final Four':S.season?'Temporada terminada':'Jugar temporada';
+  $('round').textContent=done?'Quinteto completo':`Fichaje ${filled()+1} de 5`;
+}
+function render(){
+  renderCut();drawWheels();
+  $('rYear').textContent=S.roll?S.roll.y:'–';
+  const s=currentSeason();$('rTeam').textContent=s?s.t:'–';
+  renderRoster();renderCourt();renderSeason();renderBest();updateButtons();save();
+}
+
+$('bSpin').addEventListener('click',()=>spin(false));
+$('bRe').addEventListener('click',()=>spin(true));
+$('roster').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(+b.dataset.i,b.dataset.k)});
+$('bPlay').addEventListener('click',play);
+$('bNew').addEventListener('click',()=>{if(anim)return;S={team:{},roll:null,respins:RESPINS,season:null,po:null,f4:null,rotT:0,rotY:S.rotY};msg('Nueva partida. ¡Suerte con las ruletas!');render()});
+
+async function loadData(){
+  const r=await fetch('data.json');
+  if(!r.body||!r.body.getReader)return r.json();
+  const rd=r.body.getReader(), parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('roster').innerHTML=`<p class="empty">Cargando plantillas… ${Math.round(got/1024)} KB</p>`}
+  return JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+}
+async function start(d){
+  try{const x=d&&d.team?d:JSON.parse(localStorage.getItem('qhe-game2')||'null');if(x&&x.team)S={...S,...x}}catch(e){}
+  render();$('roster').innerHTML='<p class="empty">Cargando plantillas…</p>';
+  try{DATA=await loadData()}catch(e){$('roster').innerHTML='<p class="empty">No se pudieron cargar las plantillas. Recarga la página.</p>';return}
+  YEARS=[...new Set(DATA.map(d=>d.y))].sort();
+  RIVALS=[...new Set(DATA.map(d=>d.t))];
+  if(S.roll&&!S.roll.s)S.roll=null;
+  msg('');render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
