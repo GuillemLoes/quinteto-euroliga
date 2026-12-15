@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quinteto histórico de Euroliga</title>
-<meta name="claude:search" content="Juego de baloncesto con dos ruletas, una de temporada y otra de equipo, para formar un quinteto con jugadores reales de la Euroliga desde 2000-01. En cada tirada ves la plantilla de ese año con puntos, rebotes, asistencias y valoración, fichas a uno y al final se simulan 32 partidos de liga regular, unos playoffs al mejor de 5 y la Final Four. Estilo pabellón nocturno con pista de parqué, parecido a un draft o fantasy de baloncesto.">
+<meta name="claude:search" content="Juego de baloncesto con jugadores reales de la Euroliga desde 2000-01, con dos modos. En el quinteto histórico giras ruletas de temporada y equipo, fichas cinco jugadores y juegas liga regular, playoffs al mejor de 5 y Final Four. En el modo carrera creas a tu jugador con 18 años, repartes atributos, eliges cantera y decides entrenamiento, actitud y ofertas de clubes cada temporada, buscando títulos y premios. Estilo pabellón nocturno negro y naranja, parecido a un fantasy o a un modo carrera de videojuego deportivo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,51 @@ tr.gone td{opacity:.45}
 .bar small{color:var(--mute)}
 .bar.x .tr i{background:#3a3a3c}
 @media(max-width:600px){.bar{grid-template-columns:60px minmax(0,1fr)}.bar small{grid-column:2}}
+
+.tabs2{background:#0b0b0c;border-bottom:1px solid var(--line);padding-inline:max(4vw,16px)}
+.tabs2 .in{display:flex;gap:4px;max-width:1240px;margin:0 auto}
+.tabs2 a{font:800 20px "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--mute);text-decoration:none;padding:14px 16px 10px;border-bottom:4px solid transparent;min-height:44px}
+.tabs2 a[aria-current=page]{color:var(--ink);border-bottom-color:var(--orange)}
+.tabs2 a:focus-visible{outline:3px solid var(--orange)}
+.intro{margin:0 auto;max-width:1240px;color:var(--mute);padding-bottom:0!important}
+.cwrap{max-width:1240px;margin:0 auto}
+.cv-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;align-items:start}
+@media(max-width:900px){.cv-grid{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.form label{color:var(--mute);font-size:14px;margin-top:8px}
+.form input:not([type=range]),.form select{font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:4px;border:1px solid var(--line);background:var(--deep);color:var(--ink)}
+.form input[type=range]{accent-color:var(--orange);min-height:32px}
+.attrs{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.attr{display:grid;grid-template-columns:80px 44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.attr.ro{grid-template-columns:80px minmax(0,1fr)}
+.attr button{padding:0;font-size:20px}
+.ab{position:relative;height:30px;background:var(--deep);border-radius:3px;overflow:hidden}
+.ab i{position:absolute;inset:0 auto 0 0;background:var(--orange)}
+.ab b{position:absolute;right:8px;top:3px;font:800 18px "Barlow Condensed",sans-serif}
+.ab em{font-style:normal}.ab em.up{color:var(--ok)}.ab em.dn{color:var(--bad)}
+.hot{color:var(--orange)}
+.ph{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ph p{margin:2px 0 0;color:var(--mute)}
+.ovr2{font:800 52px/1 "Barlow Condensed",sans-serif;color:var(--orange);text-align:center}
+.ovr2 small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
+.dec{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.dec h3{font-size:20px;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.col{flex-direction:column}
+.opt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 14px}
+.opt span{font:400 13px Inter,sans-serif;color:var(--mute)}
+button.opt[aria-pressed=true],button.opt[aria-pressed=true]:hover{background:var(--orange);border-color:var(--orange);color:#0b0b0c}
+.traj td:nth-child(3),.traj th:nth-child(3),.traj td:last-child,.traj th:last-child{text-align:left}
+.opt[aria-pressed=true] span{color:#0b0b0c}
+.box .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stage{font:800 30px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:4px 0 6px}
+.stage.s4{color:var(--orange)}.stage.s0{color:var(--mute)}
+.trophies{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.trophies span{background:var(--orange);color:#0b0b0c;font:800 16px "Barlow Condensed",sans-serif;text-transform:uppercase;padding:4px 10px;border-radius:3px}
+.evs{margin:8px 0;padding-left:18px;color:var(--mute)}
+tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+@media(max-width:600px){.traj tr{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;border-bottom:1px solid var(--line)}.traj td{padding:0!important;text-align:left!important}.traj td::before{float:none!important;display:block;width:auto!important;margin:0!important;font-size:12px}.traj td:nth-child(3),.traj td:last-child{grid-column:1/-1}}
+.endc h2{font-size:clamp(30px,4vw,44px)}
 .big{font:700 clamp(40px,6vw,56px)/1 "Barlow Condensed",sans-serif;color:var(--orange)}
 .log{max-height:220px;overflow-y:auto;font-size:14px;color:var(--mute);margin:0;padding:0;list-style:none}
 .log li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}
@@ -93,9 +138,12 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 <body>
 <header class="band"><div class="in">
 <h1>Quinteto histórico de Euroliga</h1>
-<p>Gira las ruletas de temporada y equipo, ficha a un jugador de esa plantilla real y repite hasta tener cinco. Juega 32 partidos de liga regular. Con 18 victorias entras en playoffs al mejor de 5, y si los ganas, a la Final Four.</p>
+<p>Dos formas de jugar con las plantillas reales de la Euroliga desde 2000-01: arma el quinteto perfecto con las ruletas o vive tu propia carrera desde la cantera.</p>
 </div></header>
+<nav class="tabs2" aria-label="Modos de juego"><div class="in"><a id="tabQ" href="#quinteto">Quinteto histórico</a><a id="tabC" href="#carrera">Modo carrera</a></div></nav>
 
+<div id="viewQ">
+<p class="band intro">Gira las ruletas de temporada y equipo, ficha a un jugador de esa plantilla real y repite hasta tener cinco. Juega 32 partidos de liga regular. Con 18 victorias entras en playoffs al mejor de 5, y si los ganas, a la Final Four.</p>
 <main class="band">
 <section>
 <div class="box">
@@ -168,6 +216,9 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 <div class="bars" id="cutBars"></div>
 <p class="note">Fuente: clasificaciones de Basketball Reference. Las temporadas en gris no entran en la media.</p>
 </div></div>
+</div>
+
+<div id="viewC" hidden><div class="band"><div class="cwrap" id="career"></div></div></div>
 
 <footer class="band"><div class="in">
 Juego de aficionados, no oficial y sin relación con la competición. Datos de Euroliga desde 2000-01 hasta 2025-26 obtenidos de <a href="https://www.basketball-reference.com/international/euroleague/" style="color:inherit">Basketball Reference</a>.
@@ -445,5 +496,6 @@ window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
+<script src="career.js"></script>
 </body>
 </html>
