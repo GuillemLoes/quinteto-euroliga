@@ -9,7 +9,10 @@ const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const colors=slug=>TEAM[slug]||PAL[hash(slug)%PAL.length];
 const lum=h=>{const n=parseInt(h.slice(1),16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000};
 const ink=h=>lum(h)>150?'#151515':'#ffffff';
-function initials(name){
+const ABBR={};
+function addTeams(list){list.forEach(([slug,a,b,abbr])=>{TEAM[slug]=[a,b];if(abbr)ABBR[slug]=abbr})}
+function initials(name,slug){
+  if(slug&&ABBR[slug])return typeof ABBR[slug]==='function'?ABBR[slug](name):ABBR[slug];
   const w=String(name).split(/\s+/).filter(x=>x&&!/^(de|del|la|el|bc|b\.c\.|basket|basketball|club|s\.k\.)$/i.test(x));
   if(w.length===1)return w[0].slice(0,3).toUpperCase();
   if(/^[A-ZÀ-Ý]{2,4}$/.test(w[0]))return w[0];
@@ -18,7 +21,7 @@ function initials(name){
 let uid=0;
 /* Escudo ficticio: forma y dibujo según el club */
 function crest(slug,name,size=28){
-  const [a,b]=colors(slug), v=hash(slug)%4, id='cr'+(uid++), t=initials(name), fs=t.length>3?13:t.length>2?16:19;
+  const [a,b]=colors(slug), v=hash(slug)%4, id='cr'+(uid++), t=initials(name,slug), fs=t.length>3?13:t.length>2?16:19;
   const shield='M20 2 H80 Q84 2 84 6 V46 Q84 78 50 98 Q16 78 16 46 V6 Q16 2 20 2 Z';
   const shape=v===2?'<circle cx="50" cy="50" r="46"/>':`<path d="${shield}"/>`;
   const deco=v===0?`<rect x="30" y="0" width="12" height="100" fill="${b}"/><rect x="58" y="0" width="12" height="100" fill="${b}"/>`
@@ -63,5 +66,5 @@ function scene(type,o){
 <g opacity=".18" transform="translate(${type==='retire'?280:20} ${type==='retire'?150:150})">${crest(o.slug,o.team,130).replace('<svg ','<svg x="0" y="0" ')}</g>
 ${flashes}${body}${conf}</svg>`;
 }
-return {colors,crest,figure,scene,jersey,initials,SKIN,HAIRS:Object.keys(HAIR)};
+return {addTeams,colors,crest,figure,scene,jersey,initials,SKIN,HAIRS:Object.keys(HAIR)};
 })();
