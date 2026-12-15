@@ -37,6 +37,7 @@ const NBA=[['nba-atl','#e03a3e','#ffffff','Atlanta Hawks'],['nba-bos','#007a33',
 ['nba-phx','#1d1160','#e56020','Phoenix Suns'],['nba-por','#e03a3e','#151515','Portland Trail Blazers'],['nba-sac','#5a2d81','#ffffff','Sacramento Kings'],['nba-sas','#151515','#c4ced4','San Antonio Spurs'],
 ['nba-tor','#ce1141','#151515','Toronto Raptors'],['nba-uta','#002b5c','#f9a01b','Utah Jazz'],['nba-was','#002b5c','#e31837',y=>y<2001?'Washington Wizards':'Washington Wizards']];
 const NBA_AB={'nba-bkn':n=>n.startsWith('New Jersey')?'NJN':'BKN','nba-cha':n=>n.includes('Bobcats')?'CHA':'CHA','nba-mem':n=>n.startsWith('Vancouver')?'VAN':'MEM','nba-nop':n=>n.startsWith('Charlotte')?'CHH':n.includes('Pelicans')?'NOP':'NOH','nba-okc':n=>n.startsWith('Seattle')?'SEA':'OKC'};
+if(ART)ART.addTeams([['qhe-draft','#ff6a00','#151515']]);
 if(ART)ART.addTeams(NBA.map(([sl,a,b])=>[sl,a,b,NBA_AB[sl]||sl.slice(4).toUpperCase()]));
 const isNBA=s=>String(s).startsWith('nba-');
 const y0=y=>+String(y).slice(0,4);
@@ -119,7 +120,7 @@ function simulate(){
   C.backFromNBA=false;
   if(ch.kind!=='stay')C.contract={years:ch.yrs,salary:ch.sal};
   C.club=ch.s; C.market=false;
-  if(first||ch.kind!=='stay')queue.push({type:'sign',slug:ch.s,team:ch.t,title:first?`${C.name} firma con la cantera de ${ch.t}`:ch.kind==='renew'?`${C.name} renueva con ${ch.t}`:`¡${C.name} ficha por ${ch.t}!`,sub:`${C.contract.years} ${C.contract.years>1?'temporadas':'temporada'} · ${money(C.contract.salary)} por temporada · dorsal ${C.num}`});
+  if(!first&&ch.kind!=='stay')queue.push({type:'sign',slug:ch.s,team:ch.t,title:first?`${C.name} firma con la cantera de ${ch.t}`:ch.kind==='renew'?`${C.name} renueva con ${ch.t}`:`¡${C.name} ficha por ${ch.t}!`,sub:`${C.contract.years} ${C.contract.years>1?'temporadas':'temporada'} · ${money(C.contract.salary)} por temporada · dorsal ${C.num}`});
   const t=teamAt(y,C.club), pr=prod(C.attr,C.pos,C.h), myV=pr.val*30/36, rank=depth(t,C.pos,myV);
   const ev=[];
   let min=[rnd(27,31),rnd(17,22),rnd(9,13),rnd(0,4)][Math.min(rank,4)-1];
@@ -282,7 +283,7 @@ function render(){
 
 function newDraft(){
   const y=YEARS[0];
-  draft={name:'',country:'España',pos:'B',h:188,num:7,skin:0,hair:'corto',attr:Object.fromEntries(ATTRS.map(([k])=>[k,BASE_ATTR])),y,club:teamsOf(y).slice().sort((a,b)=>a.t.localeCompare(b.t))[0].s};
+  draft={name:'',country:'España',pos:'B',h:188,num:7,skin:0,hair:'corto',attr:Object.fromEntries(ATTRS.map(([k])=>[k,BASE_ATTR])),y,club:'qhe-draft'};
 }
 const used=()=>ATTRS.reduce((s,[k])=>s+draft.attr[k]-BASE_ATTR,0);
 function renderCreate(){
@@ -295,7 +296,7 @@ function renderCreate(){
 <div class="box">
 <h2>Crea a tu jugador</h2>
 <svg class="figbox" viewBox="0 -50 200 300" aria-hidden="true">${ART?ART.figure({slug:d.club,num:d.num,skin:d.skin,hair:d.hair,pose:'dribble'}):''}</svg>
-<p class="note" style="margin:0 0 14px">Empiezas con 18 años en la cantera del club que elijas. Llegarás hasta donde te lleven tu talento, tus decisiones y la temporada 2025-26, la última con datos.</p>
+<p class="note" style="margin:0 0 14px">Empiezas con 18 años en la cantera de un club sorteado de la temporada que elijas. Llegarás hasta donde te lleven tu talento, tus decisiones y la temporada 2025-26, la última con datos.</p>
 <div class="form">
 <label for="cName">Nombre</label><input id="cName" maxlength="24" placeholder="Tu nombre" value="${esc(d.name)}">
 <label for="cCountry">País</label><select id="cCountry">${COUNTRIES.map(c=>`<option ${c===d.country?'selected':''}>${c}</option>`).join('')}</select>
@@ -305,7 +306,7 @@ function renderCreate(){
 <span class="lab">Tono de piel</span><div class="opts">${(ART?ART.SKIN:[]).map((c,i)=>`<button class="sw" data-skin="${i}" aria-pressed="${d.skin===i}" aria-label="Tono ${i+1}" style="background:${c}"></button>`).join('')}</div>
 <span class="lab">Peinado</span><div class="opts">${(ART?ART.HAIRS:[]).map(h=>`<button class="opt" data-hair="${h}" aria-pressed="${d.hair===h}"><b>${h[0].toUpperCase()+h.slice(1)}</b></button>`).join('')}</div>
 <label for="cYear">Temporada de inicio</label><select id="cYear">${YEARS.map(y=>`<option ${y===d.y?'selected':''}>${y}</option>`).join('')}</select>
-<label for="cClub">Cantera</label><select id="cClub">${teams.map(t=>`<option value="${esc(t.s)}" ${t.s===d.club?'selected':''}>${esc(t.t)}</option>`).join('')}</select>
+<span class="lab">Cantera</span><p class="note" style="margin:4px 0 0">Se sortea al empezar entre los ${teams.length} equipos de la Euroliga ${d.y}.</p>
 </div>
 </div>
 <div class="box">
@@ -323,7 +324,9 @@ function startCareer(){
   if(!d.name.trim()){$('cMsg').textContent='Escribe el nombre de tu jugador.';return}
   if(START_POINTS-used()>0){$('cMsg').textContent='Te quedan puntos por repartir.';return}
   C={v:1,name:d.name.trim(),country:d.country,pos:d.pos,h:d.h,num:clamp(Math.round(+d.num||0),0,99),skin:d.skin,hair:d.hair,earn:0,attr:{...d.attr},pot:Math.round(60+38*Math.random()**1.6),
-     yi:YEARS.indexOf(d.y),age:18,club:d.club,history:[],market:false};
+     yi:YEARS.indexOf(d.y),age:18,club:pick(teamsOf(d.y)).s,history:[],market:false};
+  const t=teamAt(d.y,C.club);
+  queue.push({type:'sign',slug:t.s,team:t.t,title:`El sorteo te lleva a la cantera de ${t.t}`,sub:`${C.name} firma por 3 temporadas · ${money(15000)} por temporada · dorsal ${C.num}`});
   prepSeason();render();
 }
 
@@ -494,7 +497,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.skin&&draft&&!C){draft.skin=+b.dataset.skin;render();return}
   if(b.dataset.hair&&draft&&!C){draft.hair=b.dataset.hair;render();return}
   if(b.dataset.g&&C){C.dec[b.dataset.g]=b.dataset.v;render();return}
-  if(b.id==='cStart')startCareer();
+  if(b.id==='cStart'){startCareer();if(C)window.scrollTo({top:r.offsetTop-20})}
   if(b.id==='cNbaNext'){afterNBA();render();window.scrollTo({top:r.offsetTop-20,behavior:'smooth'});return}
   if(b.id==='cPlay'){simulate();render();window.scrollTo({top:r.offsetTop-20,behavior:'smooth'})}
   if(b.id==='cNext'){nextSeason();render()}
@@ -519,8 +522,7 @@ document.addEventListener('change',e=>{
   if(id==='cNum'){e.target.value=draft.num;return}
   if(id==='cCountry')draft.country=v;
   if(id==='cPos'){draft.pos=v;draft.h=HEIGHT[v][2]}
-  if(id==='cYear'){draft.y=v;draft.club=teamsOf(v).slice().sort((a,b)=>a.t.localeCompare(b.t))[0].s}
-  if(id==='cClub')draft.club=v;
+  if(id==='cYear')draft.y=v;
   render();
 });
 
