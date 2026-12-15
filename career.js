@@ -17,7 +17,13 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const f1=x=>(Math.round(x*10)/10).toFixed(1);
 
-let DATA=null, YEARS=[], C=null, draft=null;
+let DATA=null, YEARS=[], C=null, draft=null, queue=[];
+const ART=window.QHE_ART;
+const crestOf=(s,t,n=26)=>ART?ART.crest(s,t,n):'';
+const surname=n=>{const w=String(n).trim().split(/\s+/);return w[w.length-1]||n};
+const money=x=>x>=1e6?(Math.round(x/1e5)/10).toLocaleString('es-ES')+' M€':Math.round(x/1000).toLocaleString('es-ES')+' mil €';
+function salaryFor(myV,rk,n){const f=rk<=n*.25?1.35:rk<=n*.5?1.1:.85;return Math.max(15000,Math.round(25000*Math.exp(Math.max(0,myV)*.23)*f*rnd(.85,1.15)/5000)*5000)}
+const yearsFor=age=>age<23?pick([2,3,4]):age<30?pick([1,2,3]):pick([1,2]);
 
 /* ---------- Datos ---------- */
 const teamsOf=y=>DATA.filter(d=>d.y===y);
@@ -56,21 +62,30 @@ function makeOffers(){
   const want=cand.filter(o=>Math.random()<(o.d===1?.45:o.d===2?.25:o.d===3&&o.rk<=o.n/3?.1:.02));
   let out=want.sort(()=>Math.random()-.5).slice(0,3);
   if(!out.length)out=[cand.sort((a,b)=>a.d-b.d||b.rk-a.rk)[0]];
-  return out.map(o=>({s:o.s,t:o.t,d:o.d,rk:o.rk,n:o.n}));
+  return out.map((o,i)=>({id:'o'+i,kind:'offer',s:o.s,t:o.t,d:o.d,rk:o.rk,n:o.n,sal:salaryFor(myV,o.rk,o.n),yrs:yearsFor(C.age)}));
 }
 function prepSeason(){
-  const y=YEARS[C.yi], here=teamAt(y,C.club);
-  C.canStay=!!here&&!C.market;
-  C.offers=C.history.length?makeOffers():[];
-  C.dec={train:C.dec?.train||Object.entries(W[C.pos]).sort((a,b)=>b[1]-a[1])[0][0],role:'aceptar',club:C.canStay?C.club:(C.offers[0]?.s||C.club)};
+  const y=YEARS[C.yi], here=teamAt(y,C.club), myV=val30(C.attr,C.pos,C.h);
+  if(!C.contract)C.contract={years:3,salary:15000};
+  const opts=[];
+  if(here&&!C.market){
+    const rk=rankIn(y,C.club), d=depth(here,C.pos,myV);
+    if(C.contract.years>0)opts.push({id:'stay',kind:'stay',s:C.club,t:here.t,d,rk:rk.r,n:rk.n,sal:C.contract.salary,yrs:C.contract.years});
+    else opts.push({id:'renew',kind:'renew',s:C.club,t:here.t,d,rk:rk.r,n:rk.n,sal:Math.round(salaryFor(myV,rk.r,rk.n)*1.05/5000)*5000,yrs:yearsFor(C.age)});
+  }
+  if(C.history.length&&(!here||C.market||C.contract.years<=0))opts.push(...makeOffers());
+  C.opts=opts;
+  C.dec={train:C.dec?.train||Object.entries(W[C.pos]).sort((a,b)=>b[1]-a[1])[0][0],role:'aceptar',opt:opts[0]?.id};
   C.phase='pre';
 }
 
 /* ---------- Temporada ---------- */
 function game(R,o,k=K){return Math.random()<1/(1+Math.exp(-(R-o)/k))}
 function simulate(){
-  const y=YEARS[C.yi], d=C.dec, moved=d.club!==C.club;
-  C.club=d.club; C.market=false;
+  const y=YEARS[C.yi], d=C.dec, ch=C.opts.find(o=>o.id===d.opt)||C.opts[0], moved=ch.s!==C.club, first=!C.history.length;
+  if(ch.kind!=='stay')C.contract={years:ch.yrs,salary:ch.sal};
+  C.club=ch.s; C.market=false;
+  if(first||ch.kind!=='stay')queue.push({type:'sign',slug:ch.s,team:ch.t,title:first?`${C.name} firma con la cantera de ${ch.t}`:ch.kind==='renew'?`${C.name} renueva con ${ch.t}`:`¡${C.name} ficha por ${ch.t}!`,sub:`${C.contract.years} ${C.contract.years>1?'temporadas':'temporada'} · ${money(C.contract.salary)} por temporada · dorsal ${C.num}`});
   const t=teamAt(y,C.club), pr=prod(C.attr,C.pos,C.h), myV=pr.val*30/36, rank=depth(t,C.pos,myV);
   const ev=[];
   let min=[rnd(27,31),rnd(17,22),rnd(9,13),rnd(0,4)][Math.min(rank,4)-1];
@@ -123,7 +138,11 @@ function simulate(){
     if(C.age<=22&&me.ranks.val<=20)aw.push('Mejor joven');
     if(res.stage===4&&me.val>=Math.max(...players(t).map(p=>p.val)))aw.push('MVP de la Final Four');
   }
-  me.res=res;me.aw=aw;me.ev=ev;me.moved=moved;me.ovr=Math.round(ovr(C.attr,C.pos));
+  me.res=res;me.aw=aw;me.ev=ev;me.moved=moved;me.ovr=Math.round(ovr(C.attr,C.pos));me.s=C.club;me.sal=C.contract.salary;me.num=C.num;
+  if(g&&me.pts>1.5){const op=pick(opps);me.best={pts:Math.round(me.pts*rnd(1.7,2.3)+1),reb:Math.round(me.reb*rnd(1.3,2)),ast:Math.round(me.ast*rnd(1.3,2)),t:op.t}}
+  C.earn=(C.earn||0)+C.contract.salary;C.contract.years--;
+  if(res.stage===4)queue.push({type:'cup',slug:C.club,team:t.t,title:`¡${C.name}, campeón de Europa!`,sub:`${t.t} gana la Euroliga ${y}`});
+  if(aw.includes('MVP de la temporada'))queue.push({type:'mvp',slug:C.club,team:t.t,title:`${C.name}, MVP de la Euroliga`,sub:`${f1(me.pts)} puntos y ${f1(me.val)} de valoración por partido en ${y}`});
   C.history.push(me);
   // evolución
   const before={...C.attr};
@@ -154,7 +173,10 @@ function nextSeason(){
   if(C.yi>=YEARS.length||C.age>40){endCareer(C.yi>=YEARS.length?'data':'age');return}
   prepSeason();
 }
-function endCareer(why){C.phase='end';C.why=why}
+function endCareer(why){
+  C.phase='end';C.why=why;const h=C.history,last=h[h.length-1];
+  if(last)queue.push({type:'retire',slug:last.s||C.club,team:last.team,years:`${h[0].y.slice(0,4)}–${last.y.slice(0,2)}${last.y.slice(-2)}`,title:`${last.team} retira el ${C.num} de ${C.name}`,sub:`${h.length} temporadas en la Euroliga`});
+}
 
 /* ---------- Guardado ---------- */
 function save(){try{localStorage.setItem('qhe-career',JSON.stringify(C))}catch(e){}}
@@ -168,12 +190,12 @@ function render(){
   else if(C.phase==='pre')renderPre();
   else if(C.phase==='post')renderPost();
   else renderEnd();
-  save();
+  save();showScene();
 }
 
 function newDraft(){
   const y=YEARS[0];
-  draft={name:'',country:'España',pos:'B',h:188,attr:Object.fromEntries(ATTRS.map(([k])=>[k,BASE_ATTR])),y,club:teamsOf(y)[0].s};
+  draft={name:'',country:'España',pos:'B',h:188,num:7,skin:0,hair:'corto',attr:Object.fromEntries(ATTRS.map(([k])=>[k,BASE_ATTR])),y,club:teamsOf(y).slice().sort((a,b)=>a.t.localeCompare(b.t))[0].s};
 }
 const used=()=>ATTRS.reduce((s,[k])=>s+draft.attr[k]-BASE_ATTR,0);
 function renderCreate(){
@@ -185,12 +207,16 @@ function renderCreate(){
 <div class="cv-grid">
 <div class="box">
 <h2>Crea a tu jugador</h2>
+<svg class="figbox" viewBox="0 -50 200 300" aria-hidden="true">${ART?ART.figure({slug:d.club,num:d.num,skin:d.skin,hair:d.hair,pose:'dribble'}):''}</svg>
 <p class="note" style="margin:0 0 14px">Empiezas con 18 años en la cantera del club que elijas. Llegarás hasta donde te lleven tu talento, tus decisiones y la temporada 2025-26, la última con datos.</p>
 <div class="form">
 <label for="cName">Nombre</label><input id="cName" maxlength="24" placeholder="Tu nombre" value="${esc(d.name)}">
 <label for="cCountry">País</label><select id="cCountry">${COUNTRIES.map(c=>`<option ${c===d.country?'selected':''}>${c}</option>`).join('')}</select>
 <label for="cPos">Posición</label><select id="cPos">${Object.entries(POS).map(([k,v])=>`<option value="${k}" ${k===d.pos?'selected':''}>${v}</option>`).join('')}</select>
 <label for="cH">Altura: <b id="cHv">${d.h} cm</b></label><input id="cH" type="range" min="${hmin}" max="${hmax}" value="${d.h}">
+<label for="cNum">Dorsal</label><input id="cNum" type="number" min="0" max="99" value="${d.num}">
+<span class="lab">Tono de piel</span><div class="opts">${(ART?ART.SKIN:[]).map((c,i)=>`<button class="sw" data-skin="${i}" aria-pressed="${d.skin===i}" aria-label="Tono ${i+1}" style="background:${c}"></button>`).join('')}</div>
+<span class="lab">Peinado</span><div class="opts">${(ART?ART.HAIRS:[]).map(h=>`<button class="opt" data-hair="${h}" aria-pressed="${d.hair===h}"><b>${h[0].toUpperCase()+h.slice(1)}</b></button>`).join('')}</div>
 <label for="cYear">Temporada de inicio</label><select id="cYear">${YEARS.map(y=>`<option ${y===d.y?'selected':''}>${y}</option>`).join('')}</select>
 <label for="cClub">Cantera</label><select id="cClub">${teams.map(t=>`<option value="${esc(t.s)}" ${t.s===d.club?'selected':''}>${esc(t.t)}</option>`).join('')}</select>
 </div>
@@ -209,7 +235,7 @@ function startCareer(){
   const d=draft;
   if(!d.name.trim()){$('cMsg').textContent='Escribe el nombre de tu jugador.';return}
   if(START_POINTS-used()>0){$('cMsg').textContent='Te quedan puntos por repartir.';return}
-  C={v:1,name:d.name.trim(),country:d.country,pos:d.pos,h:d.h,attr:{...d.attr},pot:Math.round(60+38*Math.random()**1.6),
+  C={v:1,name:d.name.trim(),country:d.country,pos:d.pos,h:d.h,num:clamp(Math.round(+d.num||0),0,99),skin:d.skin,hair:d.hair,earn:0,attr:{...d.attr},pot:Math.round(60+38*Math.random()**1.6),
      yi:YEARS.indexOf(d.y),age:18,club:d.club,history:[],market:false};
   prepSeason();render();
 }
@@ -220,7 +246,7 @@ function attrBars(){
 function card(){
   const t=teamAt(YEARS[Math.min(C.yi,YEARS.length-1)],C.club);
   return `<div class="box pcard">
-<div class="ph"><div><h2>${esc(C.name)}</h2><p>${POS[C.pos]} · ${C.h} cm · ${esc(C.country)} · ${C.age} años</p><p>${esc(t?t.t:'Sin club')}</p></div><div class="ovr2">${Math.round(ovr(C.attr,C.pos))}<small>media</small></div></div>
+<div class="ph"><svg class="figbox sm" viewBox="0 -50 200 300" aria-hidden="true">${ART?ART.figure({slug:C.club,num:C.num,skin:C.skin,hair:C.hair,pose:'dribble'}):''}</svg><div style="flex:1"><h2>${esc(C.name)}</h2><p>${POS[C.pos]} · ${C.h} cm · ${esc(C.country)} · ${C.age} años · dorsal ${C.num}</p><p class="club">${t?crestOf(t.s,t.t,30):''}<span>${esc(t?t.t:'Sin club')}</span></p><p>Contrato: ${C.contract&&C.contract.years>0?`${C.contract.years} ${C.contract.years>1?'temporadas':'temporada'} más · ${money(C.contract.salary)}/temporada`:'termina este verano'}</p><p>Ganado en tu carrera: <b>${money(C.earn||0)}</b></p></div><div class="ovr2">${Math.round(ovr(C.attr,C.pos))}<small>media</small></div></div>
 ${attrBars()}
 <p class="note">${scout(C)}</p>
 </div>`;
@@ -231,9 +257,7 @@ function opt(group,val,cur,title,sub,dis){
 function renderPre(){
   const y=YEARS[C.yi], myV=val30(C.attr,C.pos,C.h), d=C.dec;
   const here=teamAt(y,C.club);
-  const clubOpts=[];
-  if(here){const rk=rankIn(y,C.club);clubOpts.push(opt('club',C.club,d.club,`Seguir en ${esc(here.t)}`,`Rol previsto: ${ROLE(myV<3?4:depth(here,C.pos,myV))} · nivel del equipo ${rk.r}º de ${rk.n}`,!C.canStay))}
-  C.offers.forEach(o=>clubOpts.push(opt('club',o.s,d.club,`Oferta de ${esc(o.t)}`,`Rol previsto: ${ROLE(myV<3?4:o.d)} · nivel del equipo ${o.rk}º de ${o.n}`)));
+  const clubOpts=C.opts.map(o=>opt('opt',o.id,d.opt,`${crestOf(o.s,o.t,30)}<span>${o.kind==='stay'?'Seguir en ':o.kind==='renew'?'Renovar con ':'Oferta de '}${esc(o.t)}</span>`,`${o.kind==='stay'?'Contrato en vigor':`${money(o.sal)} por temporada · ${o.yrs} ${o.yrs>1?'temporadas':'temporada'}`} · rol previsto: ${ROLE(myV<3?4:o.d)} · nivel del equipo ${o.rk}º de ${o.n}`));
   const why=!here?`<p class="msg">${esc(C.lastTeam||'Tu club')} no juega la Euroliga en ${y}: tienes que elegir una de las ofertas.</p>`:C.market?'<p class="msg">El club te ha puesto en el mercado tras el conflicto de la temporada pasada.</p>':'';
   root().innerHTML=`
 <div class="cv-grid">
@@ -246,7 +270,8 @@ ${opt('role','aceptar',d.role,'Aceptar mi rol','Sin riesgos')}
 ${opt('role','exigir',d.role,'Exigir más minutos','+5 minutos o conflicto (40%)')}
 ${C.age>=26?opt('role','lider',d.role,'Líder del vestuario','El equipo rinde algo mejor'):''}
 </div></div>
-<div class="dec"><h3>Club</h3>${why}<div class="opts col">${clubOpts.join('')||'<p class="note">Sin ofertas este verano.</p>'}</div></div>
+<div class="dec"><h3>Dorsal</h3><div class="opts"><label class="sr" for="cNum2">Dorsal</label><input id="cNum2" class="num" type="number" min="0" max="99" value="${C.num}"></div></div>
+<div class="dec"><h3>Club</h3>${why}<div class="opts col">${clubOpts.join('')||'<p class="note">Sin ofertas este verano.</p>'}</div>${C.opts.some(o=>o.kind!=='stay')?'':'<p class="note">Tienes contrato en vigor: las ofertas llegarán cuando termine.</p>'}</div>
 <div class="row">
 <button class="main" id="cPlay">Jugar temporada ${y}</button>
 ${C.age>=32?'<button id="cRetire">Retirarme</button>':''}
@@ -268,7 +293,7 @@ function renderPost(){
 <div class="cv-grid">
 ${card()}
 <div class="box">
-<h2>Temporada ${s.y} con ${esc(s.team)}</h2>
+<h2 class="club">${crestOf(s.s,s.team,34)}<span>Temporada ${s.y} con ${esc(s.team)}</span></h2>
 <p class="stage s${s.res.stage}">${STAGE[s.res.stage]}</p>
 <p style="margin:0 0 12px">${resLine(s.res)}</p>
 <div class="stats">
@@ -279,7 +304,8 @@ ${card()}
 <div class="stat"><b>${f1(s.ast)}</b><span>Asistencias</span></div>
 <div class="stat"><b>${f1(s.val)}</b><span>Valoración</span></div>
 </div>
-<p class="note">Rol: ${s.role}.</p>
+<p class="note">Rol: ${s.role}. Salario: ${money(s.sal||0)}.</p>
+${s.best?`<p class="best">Tu mejor partido: <b>${s.best.pts} puntos, ${s.best.reb} rebotes y ${s.best.ast} asistencias</b> contra ${esc(s.best.t)}.</p>`:''}
 ${rk}
 ${s.aw.length?`<div class="trophies">${s.aw.map(a=>`<span>${a}</span>`).join('')}</div>`:''}
 ${s.ev.length?`<ul class="evs">${s.ev.map(e=>`<li>${e}</li>`).join('')}</ul>`:''}
@@ -300,9 +326,9 @@ function trajectory(){
   return `<div class="box" style="margin-top:20px">
 <h2>Trayectoria</h2>
 ${trophyRow(t.aw)}
-<div class="scroll"><table class="stack traj"><thead><tr><th>Temporada</th><th>Edad</th><th>Club</th><th>PJ</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>VAL</th><th>Equipo</th></tr></thead><tbody>
-${C.history.map(x=>`<tr><td>${x.y}</td><td>${x.age}</td><td>${esc(x.team)}</td><td>${x.g}</td><td>${f1(x.min)}</td><td>${f1(x.pts)}</td><td>${f1(x.reb)}</td><td>${f1(x.ast)}</td><td class="v">${f1(x.val)}</td><td>${STAGE[x.res.stage]}${x.aw.length?' · '+x.aw.join(', '):''}</td></tr>`).join('')}
-<tr class="tot"><td>Carrera</td><td></td><td>${t.seasons} temporadas</td><td>${t.G}</td><td></td><td>${t.G?f1(t.pts/t.G):'0.0'}</td><td>${t.G?f1(t.reb/t.G):'0.0'}</td><td>${t.G?f1(t.ast/t.G):'0.0'}</td><td class="v">${t.G?f1(t.val/t.G):'0.0'}</td><td>${Math.round(t.pts)} puntos en total</td></tr>
+<div class="scroll"><table class="stack traj"><thead><tr><th>Temporada</th><th>Edad</th><th>Club</th><th>Salario</th><th>PJ</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>VAL</th><th>Equipo</th></tr></thead><tbody>
+${C.history.map(x=>`<tr><td>${x.y}</td><td>${x.age}</td><td><span class="club">${crestOf(x.s,x.team,22)}<span>${esc(x.team)}</span></span></td><td>${x.sal?money(x.sal):''}</td><td>${x.g}</td><td>${f1(x.min)}</td><td>${f1(x.pts)}</td><td>${f1(x.reb)}</td><td>${f1(x.ast)}</td><td class="v">${f1(x.val)}</td><td>${STAGE[x.res.stage]}${x.aw.length?' · '+x.aw.join(', '):''}</td></tr>`).join('')}
+<tr class="tot"><td>Carrera</td><td></td><td>${t.seasons} temporadas</td><td>${money(C.earn||0)}</td><td>${t.G}</td><td></td><td>${t.G?f1(t.pts/t.G):'0.0'}</td><td>${t.G?f1(t.reb/t.G):'0.0'}</td><td>${t.G?f1(t.ast/t.G):'0.0'}</td><td class="v">${t.G?f1(t.val/t.G):'0.0'}</td><td>${Math.round(t.pts)} puntos en total</td></tr>
 </tbody></table></div></div>`;
 }
 function summary(){
@@ -322,6 +348,7 @@ function renderEnd(){
 <div class="stat"><b>${t.G}</b><span>Partidos</span></div>
 <div class="stat"><b>${Math.round(t.pts)}</b><span>Puntos totales</span></div>
 <div class="stat"><b>${titles}</b><span>Euroligas</span></div>
+<div class="stat"><b>${money(C.earn||0)}</b><span>Ganado</span></div>
 </div>
 ${trophyRow(t.aw)}
 <div class="row"><button class="main" id="cCopy">Copiar resumen</button><button id="cNew">Nueva carrera</button></div>
@@ -329,11 +356,25 @@ ${trophyRow(t.aw)}
 ${trajectory()}`;
 }
 
+/* ---------- Escenas ---------- */
+function showScene(){
+  if(!queue.length||$('scn')||!ART)return;
+  const sc=queue.shift(), el=document.createElement('div');
+  el.id='scn';el.className='scn';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',sc.title);
+  el.innerHTML=`<div class="scn-in">${ART.scene(sc.type,{slug:sc.slug,team:sc.team,num:C.num,skin:C.skin,hair:C.hair,surname:surname(C.name),years:sc.years,label:sc.title})}<h2>${esc(sc.title)}</h2><p>${esc(sc.sub)}</p><button class="main" id="scnOk">Continuar</button></div>`;
+  document.body.appendChild(el);el.querySelector('#scnOk').focus();
+}
+function closeScene(){const el=$('scn');if(el)el.remove();showScene()}
+document.addEventListener('click',e=>{if(e.target.id==='scnOk')closeScene()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('scn'))closeScene()});
+
 /* ---------- Eventos ---------- */
 document.addEventListener('click',e=>{
   const r=root(); if(!r||!r.contains(e.target))return;
   const b=e.target.closest('button'); if(!b||b.disabled)return;
   if(b.dataset.a&&draft){const k=b.dataset.a,v=+b.dataset.v, nv=clamp(draft.attr[k]+v,BASE_ATTR,MAX_START);if(v>0&&used()+(nv-draft.attr[k])>START_POINTS)return;draft.attr[k]=nv;render();return}
+  if(b.dataset.skin&&draft&&!C){draft.skin=+b.dataset.skin;render();return}
+  if(b.dataset.hair&&draft&&!C){draft.hair=b.dataset.hair;render();return}
   if(b.dataset.g&&C){C.dec[b.dataset.g]=b.dataset.v;render();return}
   if(b.id==='cStart')startCareer();
   if(b.id==='cPlay'){simulate();render();window.scrollTo({top:r.offsetTop-20,behavior:'smooth'})}
@@ -342,16 +383,21 @@ document.addEventListener('click',e=>{
   if(b.id==='cNew'){if(b.dataset.sure){C=null;draft=null;try{localStorage.removeItem('qhe-career')}catch(e){};render()}else{b.dataset.sure=1;b.textContent='¿Seguro? Pulsa otra vez'}}
   if(b.id==='cCopy'){navigator.clipboard.writeText(summary()).then(()=>{b.textContent='Copiado'},()=>{b.textContent='No se pudo copiar'})}
 });
+function redrawFig(d){const f=root()?.querySelector('.figbox');if(f&&ART)f.innerHTML=ART.figure({slug:d.club,num:d.num,skin:d.skin,hair:d.hair,pose:'dribble'})}
 document.addEventListener('input',e=>{
+  if(C&&e.target.id==='cNum2'){const n=Math.round(+e.target.value);if(e.target.value!==''&&n>=0&&n<=99){C.num=n;save();redrawFig(C)}return}
   if(!draft||!root()?.contains(e.target))return;
+  if(e.target.id==='cNum'){const n=Math.round(+e.target.value);if(e.target.value!==''&&n>=0&&n<=99){draft.num=n;redrawFig(draft)}return}
   const id=e.target.id, v=e.target.value;
   if(id==='cName'){draft.name=v;return}
   if(id==='cH'){draft.h=+v;$('cHv').textContent=v+' cm';return}
 });
 document.addEventListener('change',e=>{
+  if(C&&e.target.id==='cNum2'){e.target.value=C.num;return}
   if(!draft||!root()?.contains(e.target))return;
   const id=e.target.id, v=e.target.value;
-  if(id==='cName'||id==='cH')return;
+  if(id==='cName'||id==='cH'||id==='cNum2')return;
+  if(id==='cNum'){e.target.value=draft.num;return}
   if(id==='cCountry')draft.country=v;
   if(id==='cPos'){draft.pos=v;draft.h=HEIGHT[v][2]}
   if(id==='cYear'){draft.y=v;draft.club=teamsOf(v).slice().sort((a,b)=>a.t.localeCompare(b.t))[0].s}
@@ -372,6 +418,7 @@ addEventListener('hashchange',route);route();
   try{const r=await fetch('data.json');DATA=await r.json()}catch(e){root().innerHTML='<p class="empty">No se pudieron cargar las plantillas. Recarga la página.</p>';return}
   YEARS=[...new Set(DATA.map(d=>d.y))].sort();
   C=load();if(C&&C.v!==1)C=null;
+  if(C){C.num??=7;C.skin??=0;C.hair??='corto';C.earn??=0;if(C.phase==='pre'&&!C.opts)prepSeason()}
   render();
 })();
 }
